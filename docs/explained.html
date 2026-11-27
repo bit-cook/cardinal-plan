@@ -65,7 +65,7 @@
     <div class="k"><div class="n">4</div><div class="l">架构层数</div></div>
     <div class="k"><div class="n">2+1</div><div class="l">命令入口（微信 / Telegram / 企微信备选）</div></div>
     <div class="k"><div class="n">6+2</div><div class="l">命令协议（6 条 + confirm/help）</div></div>
-    <div class="k"><div class="n">381</div><div class="l">自动化测试（140+194+25+22 单测 + 29 项 e2e）</div></div>
+    <div class="k"><div class="n">419</div><div class="l">自动化测试（178+194+25+22 单测 + 31 项 e2e）</div></div>
   </div>
 </section>
 
@@ -249,11 +249,11 @@
   <p class="phno">Section 09</p>
   <h2>测试与验收：每条都可复跑</h2>
   <div class="kpi">
-    <div class="k"><div class="n">140</div><div class="l">wechat-bridge 单测</div></div>
+    <div class="k"><div class="n">178</div><div class="l">wechat-bridge 单测</div></div>
     <div class="k"><div class="n">194</div><div class="l">mission-control 单测</div></div>
     <div class="k"><div class="n">25</div><div class="l">hermes-sidecar 单测</div></div>
     <div class="k"><div class="n">22</div><div class="l">OpenClaw 插件单测</div></div>
-    <div class="k"><div class="n">29</div><div class="l">端到端验收 T1–T26</div></div>
+    <div class="k"><div class="n">31</div><div class="l">端到端验收 T1–T28</div></div>
   </div>
   <p>端到端验收复跑部署手册 Phase 09 的全部用例。T1–T14 用 mock 控制面 + mock Hermes RPC + mock Telegram + mock iLink + <b>真实 Sidecar 子进程 + 真实桥</b>，不需要任何真实凭证；T15–T26 另起一节打<b>真控制面</b>（真 SQLite + 真 CLI 子进程），专测 mock 测不到的三件事——持久化、心跳超时纠偏，以及网页面板的会话鉴权与只读边界：</p>
   <div class="tw"><table>
@@ -292,16 +292,17 @@
 <section id="s11">
   <p class="phno">Section 11</p>
   <h2>现状与路线</h2>
-  <h3><span class="idx">✓</span>已完成（v0.7.0，CI 全绿，双入口真机联调通过）</h3>
+  <h3><span class="idx">✓</span>已完成（v0.8.0，CI 全绿，双入口真机联调通过）</h3>
   <ul class="list">
     <li>命令路由：白名单、八条命令（ping/list/status/tasks/cost/dispatch/confirm/help）、二次确认、审计（0600 + 轮转）、限流、端点 Bearer 鉴权、四个入口适配器</li>
     <li>控制面（v0.4 新增，枢机自研）：Agent 注册与心跳、任务下发/领取/回报、Token 成本计量、Bearer 鉴权、审计只记元数据、<b>读路径心跳超时纠偏</b>（不再轻信 Agent 自报的 online）、SQLite 持久</li>
     <li>OpenClaw 插件（<b>可选项</b>）：<span class="mono">message_received</span> 记发送者 + <span class="mono">before_agent_reply</span> 拦命令（不走模型）；类型检查对真实 SDK 零错误</li>
     <li>Hermes 心跳 Sidecar：generic 协议、状态退化（<b>自动识别 system / --user 作用域</b>）、重试退避（带抖动）、401/403 退出码 4、优雅退出</li>
     <li><b>双入口真机联调通过</b>：微信（ClawBot → 枢机桥）与 Telegram（长轮询）都已实跑，各自独立的环境文件、单元与审计日志；Telegram 数字 user_id 由脚本自动认领，不必人工查</li>
-    <li>部署：compose（read_only / cap_drop / healthcheck）/ systemd 加固（系统作用域 + 用户作用域两套，共 10 个单元）/ logrotate / env 模板 / install.sh（含启动前自检与卸载）；CI 六 job；T1–T26 验收全过</li>
+    <li>部署：compose（read_only / cap_drop / healthcheck）/ systemd 加固（系统作用域 + 用户作用域两套，共 10 个单元）/ logrotate / env 模板 / install.sh（含启动前自检与卸载）；CI 六 job；T1–T28 验收全过</li>
     <li><b>常驻加固（v0.5）</b>：启动即校验配置（配错就起不来，而不是起来后拒绝所有人）；心跳流水与 detail 大小有上限；限流桶与计数器键数有界；审计文件与 SQLite 均 0600；Telegram 入口只接私聊</li>
     <li><b>微信入口改为枢机原生（v0.6）</b>：iLink 协议由枢机自己实现（<span class="mono">packages/wechat-bridge/src/ilink.js</span>），扫码登录后令牌落状态文件 0600，之后长轮询无人值守——<b>使用枢机不再需要安装 OpenClaw</b></li>
+    <li><b>微信入口对齐社区标准实现（v0.8）</b>：按 389 star 的生产实现（wechat-ilink-muse-bridge，MIT）换来的实测结论补齐——<b>入站去重</b>（服务端偶发重投，同一条命令不会执行两遍）、<b>发送幂等</b>（client_id + 意图先落盘，「收了消息不回回执」时不双发）、<b>连发合并</b>（连发几条只回一条）、<b>媒体上下行</b>（图片/文件/视频，AES-128-ECB + CDN，下载断点续传）、<b>主动推送</b>（context_token 缓存，用户没说话也能收告警）、typing 指示、投递回执确认、-14 令牌陈旧窗口（瞬时陈旧静默自愈，不惊动用户重扫）</li>
     <li><b>网页面板（v0.6–v0.7）</b>：控制面同一个端口上的只读面板（<span class="mono">/panel</span>，带不带尾斜杠等价）。用 <span class="mono">MC_API_KEY</span> 换一个 HttpOnly + SameSite=Strict 的会话 Cookie（HMAC 签名、防篡改、登录按 IP 限流、有效期按服务端配置渲染）；只读，写操作仍走命令入口的二次确认，因此不引入 CSRF 面。<b>v0.7 起面板从「能看」变成「能用来判断」</b>：每 Agent 心跳时间线（离线红点 / 超间隔黄点，回答「什么时候开始不跳」）、跨 Agent 最近任务表（耗时 / Token / 成本）、Agent 展开行、任务状态堆叠图、告警区（离线 / 即将离线 / 失败任务）、筛选与排序（状态跨自动刷新保留）、刷新失败可观测（提示数据时效 + 重试）</li>
     <li><b>通道可扩展</b>：入口适配器是注册点——新通讯工具只需一个适配器文件，红线逻辑全在核心里复用</li>
   </ul>
