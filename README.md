@@ -25,9 +25,9 @@
 
 ## 实现在别处
 
-[**bit-cook/shuji**](https://github.com/bit-cook/shuji) — 枢机的软件实现（v0.6.3）：
+[**bit-cook/shuji**](https://github.com/bit-cook/shuji) — 枢机的软件实现（v0.7.0）：
 
-- `packages/mission-control` — **控制面**（Node 标准库 + `node:sqlite`）：Agent 注册与心跳、任务下发/领取/回报、Token 成本计量、Bearer 鉴权、审计、心跳超时纠偏、**只读网页面板**（`/panel`，会话 Cookie 鉴权）。数据的持久真相在这里
+- `packages/mission-control` — **控制面**（Node 标准库 + `node:sqlite`）：Agent 注册与心跳、任务下发/领取/回报、Token 成本计量、Bearer 鉴权、审计、心跳超时纠偏、**只读网页面板**（`/panel`，会话 Cookie 鉴权；心跳时间线、最近任务与耗时、告警区、筛选排序）。数据的持久真相在这里
 - `packages/wechat-bridge` — 命令路由（Node）：白名单、八条命令协议、危险命令二次确认、**微信 iLink 原生长轮询（不需要装 OpenClaw）**、Telegram 长轮询、企业微信回调加解密（备选）、JSONL 审计、端点 Bearer 鉴权、限流。唯一第三方依赖 `qrcode-terminal`（扫码登录在终端画二维码）
 - `packages/openclaw-cardinal-plugin` — OpenClaw 插件（TypeScript，**可选项**）：`message_received` + `before_agent_reply` 双钩子，把 Cardinal 命令确定性地转给枢机，不调模型。微信主线已由枢机自己的 iLink 适配器承担，这个插件只服务于仍想经 OpenClaw 转发的场景
 - `packages/hermes-sidecar` — Hermes 心跳 Sidecar（Python 标准库）：generic 协议心跳、RPC→systemd 退化（**自动识别 system / --user 作用域**）、重试退避（带抖动）、401/403 快速失败、systemd 加固单元
